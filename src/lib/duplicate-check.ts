@@ -5,39 +5,38 @@ export interface DuplicateCandidate {
   id: string
   description: string
   amount: number
-  /** "YYYY-MM-DD" (data de pagamento com fallback para data da compra) */
-  effectiveDate: string
+  /** "YYYY-MM-DD" — data de COMPRA do lançamento existente */
+  purchaseDate: string
   accountName?: string
 }
 
 /**
  * Busca no SERVIDOR lançamentos que já existem com valor idêntico (mesmos centavos)
- * na mesma data efetiva (payment_date com fallback para date), do mesmo tipo e da
- * mesma família (control_id). Busca server-side para alcançar meses não carregados
- * no cache local.
+ * na mesma data de COMPRA (campo date), do mesmo tipo e da mesma conta.
+ * Busca server-side para alcançar meses não carregados no cache local.
  */
 export async function findDuplicateTransactions(params: {
   companyId: string
   amount: number
-  /** "YYYY-MM-DD" — data efetiva do novo lançamento (payment_date com fallback para date) */
-  effectiveDate: string
+  /** "YYYY-MM-DD" — data de compra do novo lançamento */
+  purchaseDate: string
   type: TransactionType
   accountId?: string
   /** Ignorar o próprio registro em edições */
   excludeTransactionId?: string
 }): Promise<DuplicateCandidate[]> {
-  const { companyId, amount, effectiveDate, type, accountId, excludeTransactionId } = params
+  const { companyId, amount, purchaseDate, type, accountId, excludeTransactionId } = params
 
-  if (!companyId || !effectiveDate || !Number.isFinite(amount)) return []
+  if (!companyId || !purchaseDate || !Number.isFinite(amount)) return []
 
   // Valor idêntico em centavos: comparação exata com 2 casas
   const exactAmount = Math.round(Number(amount) * 100) / 100
   if (!Number.isFinite(exactAmount) || exactAmount <= 0) return []
 
-  // Mesma data de pagamento/compra: payment_date quando preenchido, senão date
+  // Mesma data de COMPRA (campo date) — o alerta de duplicado compara a compra, não o pagamento
   const candidates = await skipCloud.getTransactions(companyId, {
-    startDate: effectiveDate,
-    endDate: effectiveDate,
+    startDate: purchaseDate,
+    endDate: purchaseDate,
   })
 
   return candidates
@@ -46,9 +45,9 @@ export async function findDuplicateTransactions(params: {
       if (t.type !== type) return false
       // Mesma conta (quando fornecida)
       if (accountId && t.account_id && t.account_id !== accountId) return false
-      // A consulta por startDate/endDate já filtra pela data efetiva; reforçamos aqui
-      const eff = t.payment_date || t.date
-      if (!eff || eff.substring(0, 10) !== effectiveDate.substring(0, 10)) return false
+      // Reforço: a data de compra do existente tem que ser o próprio dia comparado
+      const buyDate = (t.date || '').substring(0, 10)
+      if (!buyDate || buyDate !== purchaseDate.substring(0, 10)) return false
       const txAmount = Math.round(Number(t.amount) * 100) / 100
       return Math.abs(txAmount - exactAmount) < 0.005
     })
@@ -56,7 +55,7 @@ export async function findDuplicateTransactions(params: {
       id: t.id,
       description: t.description || '',
       amount: Math.round(Number(t.amount) * 100) / 100,
-      effectiveDate: (t.payment_date || t.date || effectiveDate).substring(0, 10),
+      purchaseDate: (t.date || purchaseDate).substring(0, 10),
       accountName: t.account?.name,
     }))
 }

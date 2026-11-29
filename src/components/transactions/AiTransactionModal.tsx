@@ -340,7 +340,8 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
    * "Salvar assim mesmo". Retorna true quando o salvamento pode seguir direto.
    */
   const checkDuplicateBeforeSave = async (params: {
-    effectivePaymentDate: string
+    /** Data de COMPRA do novo lançamento — a checagem de duplicados compara a compra, não o pagamento */
+    purchaseDate: string
     parsedAmount: number
     type: TransactionType
     accountId: string
@@ -352,7 +353,7 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
       const candidates = await findDuplicateTransactions({
         companyId: currentCompany.id,
         amount: params.parsedAmount,
-        effectiveDate: params.effectivePaymentDate,
+        purchaseDate: params.purchaseDate,
         type: params.type,
         accountId: params.accountId,
       })
@@ -559,7 +560,7 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
     }
 
     const canProceed = await checkDuplicateBeforeSave({
-      effectivePaymentDate,
+      purchaseDate: date,
       parsedAmount,
       type,
       accountId,

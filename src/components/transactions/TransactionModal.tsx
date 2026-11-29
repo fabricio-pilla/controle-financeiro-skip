@@ -165,7 +165,8 @@ export function TransactionModal({
    * "Salvar assim mesmo". Retorna true quando o salvamento pode seguir direto.
    */
   const checkDuplicateBeforeSave = async (params: {
-    effectivePaymentDate: string
+    /** Data de COMPRA do novo lançamento — a checagem de duplicados compara a compra, não o pagamento */
+    purchaseDate: string
     parsedAmount: number
     type: TransactionType
     accountId: string
@@ -178,7 +179,7 @@ export function TransactionModal({
       const candidates = await findDuplicateTransactions({
         companyId: currentCompany.id,
         amount: params.parsedAmount,
-        effectiveDate: params.effectivePaymentDate,
+        purchaseDate: params.purchaseDate,
         type: params.type,
         accountId: params.accountId,
         excludeTransactionId: isEditing ? transaction?.id : undefined,
@@ -409,7 +410,7 @@ export function TransactionModal({
 
     const proceedAfterDuplicateCheck = async (saveAction: () => Promise<void>) => {
       const canProceed = await checkDuplicateBeforeSave({
-        effectivePaymentDate,
+        purchaseDate: date,
         parsedAmount,
         type,
         accountId,

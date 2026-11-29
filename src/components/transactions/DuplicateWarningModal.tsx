@@ -51,7 +51,7 @@ export function DuplicateWarningModal({
           </DialogTitle>
           <DialogDescription className="text-sm text-slate-500">
             Já existe{candidates.length > 1 ? 'm' : ''} lançamento
-            {candidates.length > 1 ? 's' : ''} com o mesmo valor neste dia:
+            {candidates.length > 1 ? 's' : ''} com o mesmo valor na mesma data de compra:
           </DialogDescription>
         </DialogHeader>
 
@@ -70,7 +70,7 @@ export function DuplicateWarningModal({
                 </span>
               </div>
               <div className="mt-0.5 text-xs text-slate-500">
-                {formatDateBR(c.effectiveDate)}
+                Compra: {formatDateBR(c.purchaseDate)}
                 {c.accountName ? ` · ${c.accountName}` : ''}
               </div>
             </div>
