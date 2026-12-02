@@ -82,6 +82,21 @@ describe('findDuplicateTransactions — comparação pela data de COMPRA', () =>
       purchaseDate: '2026-11-15',
       type: 'despesa',
     })
-    expect(mockedGet).toHaveBeenCalledWith('c1', { startDate: '2026-11-15', endDate: '2026-11-15' })
+    expect(mockedGet).toHaveBeenCalledWith('c1', {
+      purchaseStartDate: '2026-11-15',
+      purchaseEndDate: '2026-11-15',
+    })
+  })
+
+  it('retorna vazio sem bloquear quando a busca no servidor falha (fail-open)', async () => {
+    mockedGet.mockRejectedValue(new Error('rede caiu'))
+    const dups = await findDuplicateTransactions({
+      companyId: 'c1',
+      amount: 100,
+      purchaseDate: '2026-11-15',
+      type: 'despesa',
+      accountId: 'acc1',
+    })
+    expect(dups).toEqual([])
   })
 })

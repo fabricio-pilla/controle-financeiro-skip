@@ -35,8 +35,8 @@ export async function findDuplicateTransactions(params: {
 
   // Mesma data de COMPRA (campo date) — o alerta de duplicado compara a compra, não o pagamento
   const candidates = await skipCloud.getTransactions(companyId, {
-    startDate: purchaseDate,
-    endDate: purchaseDate,
+    purchaseStartDate: purchaseDate,
+    purchaseEndDate: purchaseDate,
   })
 
   return candidates

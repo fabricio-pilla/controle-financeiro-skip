@@ -1492,6 +1492,9 @@ class SkipCloudService {
       month?: string // "YYYY-MM"
       startDate?: string // "YYYY-MM-DD"
       endDate?: string // "YYYY-MM-DD"
+      /** "YYYY-MM-DD" — filtra pela data de COMPRA (campo date), ignorando payment_date. Uso pontual (ex.: checagem de duplicados); não afeta a navegação mensal */
+      purchaseStartDate?: string
+      purchaseEndDate?: string
       search?: string
       all?: boolean
       caches?: {
@@ -1522,6 +1525,14 @@ class SkipCloudService {
         filters.push(
           `((payment_date >= "${start}" && payment_date <= "${end}") || (payment_date = "" && date >= "${start}" && date <= "${end}"))`,
         )
+      }
+
+      // Filtro explícito pela data de COMPRA (campo date): independe de payment_date,
+      // alcança lançamentos cujo pagamento cai em outro mês. Não altera os filtros acima.
+      if (options?.purchaseStartDate && options?.purchaseEndDate) {
+        const start = `${options.purchaseStartDate} 00:00:00`
+        const end = `${options.purchaseEndDate} 23:59:59`
+        filters.push(`(date >= "${start}" && date <= "${end}")`)
       }
 
       if (options?.search && options.search.trim()) {
