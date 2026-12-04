@@ -294,11 +294,9 @@ routerAdd('POST', '/backend/v1/custom/generate-recurring', (e) => {
   }
 
   // 7. Carregar conjunto de checagem FRESCA de todas as transações do controle
-  // para garantir idempotência absoluta contra concorrência e contra duplicatas por valor/dia
-  const allTxs = $app.findRecordsByFilter('transactions', 'control_id = {:cid}', 'date', 25000, 0, {
-    cid: controlId,
-  })
-
+  // para garantir idempotência absoluta contra concorrência e contra duplicatas por valor/dia.
+  // Leitura PAGINADA: processa a coleção em lotes de 500 registros em vez de carregar
+  // o histórico inteiro em uma única consulta (limit 25000).
   const existingSet = {}
   const extractYM = (d) => {
     if (!d) return ''
@@ -306,33 +304,49 @@ routerAdd('POST', '/backend/v1/custom/generate-recurring', (e) => {
     return clean.length >= 7 ? clean.substring(0, 7) : ''
   }
 
-  for (let i = 0; i < allTxs.length; i++) {
-    const t = allTxs[i]
-    const cleanD = normalizeText(cleanDescription(t.getString('description')))
-    const accId = t.getString('account_id')
-    const type = t.getString('type')
-    const amt = Math.round((t.getFloat('amount') || 0) * 100) / 100
+  const PAGE_SIZE = 500
+  let pageOffset = 0
+  while (true) {
+    const batch = $app.findRecordsByFilter(
+      'transactions',
+      'control_id = {:cid}',
+      'date',
+      PAGE_SIZE,
+      pageOffset,
+      { cid: controlId },
+    )
 
-    const partsDate = parseDateParts(t.getString('date'))
-    const ymDate = extractYM(t.getString('date'))
-    const dayDate = partsDate.day
+    for (let i = 0; i < batch.length; i++) {
+      const t = batch[i]
+      const cleanD = normalizeText(cleanDescription(t.getString('description')))
+      const accId = t.getString('account_id')
+      const type = t.getString('type')
+      const amt = Math.round((t.getFloat('amount') || 0) * 100) / 100
 
-    const partsPay = parseDateParts(t.getString('payment_date'))
-    const ymPay = extractYM(t.getString('payment_date'))
-    const dayPay = partsPay.day
+      const partsDate = parseDateParts(t.getString('date'))
+      const ymDate = extractYM(t.getString('date'))
+      const dayDate = partsDate.day
 
-    // 1. Chave nominal exata por data e payment_date
-    if (ymDate) {
-      existingSet[`${type}_${accId}_${cleanD}_${ymDate}`] = true
-      // Chave estrutural ignorando descrição quando vazia ou sem descrição
-      existingSet[`STRUCT_${type}_${accId}_${amt}_${ymDate}`] = true
-      existingSet[`DAY_${type}_${accId}_${amt}_${dayDate}_${ymDate}`] = true
+      const partsPay = parseDateParts(t.getString('payment_date'))
+      const ymPay = extractYM(t.getString('payment_date'))
+      const dayPay = partsPay.day
+
+      // 1. Chave nominal exata por data e payment_date
+      if (ymDate) {
+        existingSet[`${type}_${accId}_${cleanD}_${ymDate}`] = true
+        // Chave estrutural ignorando descrição quando vazia ou sem descrição
+        existingSet[`STRUCT_${type}_${accId}_${amt}_${ymDate}`] = true
+        existingSet[`DAY_${type}_${accId}_${amt}_${dayDate}_${ymDate}`] = true
+      }
+      if (ymPay) {
+        existingSet[`${type}_${accId}_${cleanD}_${ymPay}`] = true
+        existingSet[`STRUCT_${type}_${accId}_${amt}_${ymPay}`] = true
+        existingSet[`DAY_${type}_${accId}_${amt}_${dayPay}_${ymPay}`] = true
+      }
     }
-    if (ymPay) {
-      existingSet[`${type}_${accId}_${cleanD}_${ymPay}`] = true
-      existingSet[`STRUCT_${type}_${accId}_${amt}_${ymPay}`] = true
-      existingSet[`DAY_${type}_${accId}_${amt}_${dayPay}_${ymPay}`] = true
-    }
+
+    if (batch.length < PAGE_SIZE) break
+    pageOffset += PAGE_SIZE
   }
 
   // 8. Gerar ocorrências para os próximos 12 meses

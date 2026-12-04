@@ -286,33 +286,55 @@ routerAdd(
       }
     }
 
-    // 8. Recalcula saldo das contas afetadas (exclusões reduzem despesa pendente duplicada)
+    // 8. Recalcula saldo das contas afetadas (exclusões reduzem despesa pendente duplicada).
+    // PERCORRE AS TRANSAÇÕES UMA ÚNICA VEZ: acumula o saldo calculado de TODAS as contas
+    // em um mapa (conta -> calc) e só então aplica às contas afetadas. Complexidade O(transações),
+    // independentemente do número de contas afetadas.
     const affectedAccounts = {}
     for (let i = 0; i < deleted.length; i++) {
       const r = byId[deleted[i].id]
       if (r) affectedAccounts[r.getString('account_id')] = true
     }
+
+    // Set O(1) com os ids que foram apagados nesta execução (não entram no saldo)
+    const deletedIds = new Map()
+    for (let i = 0; i < deleted.length; i++) deletedIds.set(deleted[i].id, true)
+
+    // Passada única: saldo por conta (type -> sinal)
+    const calcByAccount = new Map() // accId -> { type, calc }
+    for (let i = 0; i < all.length; i++) {
+      const t = all[i]
+      const accId = t.getString('account_id')
+      if (!accId) continue
+      if (deletedIds.has(t.id)) continue
+      const num = numOf(t)
+      const tot = totalOf(t)
+      if (num === 0 && tot > 0) continue // pai consolidado não entra no saldo
+
+      let entry = calcByAccount.get(accId)
+      if (!entry) {
+        entry = { type: '', calc: 0 }
+        calcByAccount.set(accId, entry)
+      }
+      if (!entry.type)
+        entry.type =
+          t.getString('type') === 'despesa' || t.getString('type') === 'receita'
+            ? t.getString('type')
+            : entry.type
+      const amt = t.getFloat('amount') || 0
+      const isDespesa = t.getString('type') === 'despesa'
+      if (entry.type === 'credito') entry.calc += isDespesa ? amt : -amt
+      else entry.calc += isDespesa ? -amt : amt
+    }
+
     let recomputedAccounts = 0
     if (!dryRun) {
       for (const accId in affectedAccounts) {
         if (!accId) continue
         try {
           const acc = $app.findRecordById('accounts', accId)
-          const accType = acc.getString('type')
-          let calc = 0
-          for (let i = 0; i < all.length; i++) {
-            const t = all[i]
-            if (t.getString('account_id') !== accId) continue
-            if (deleted.some((d) => d.id === t.id)) continue
-            const num = numOf(t)
-            const tot = totalOf(t)
-            if (num === 0 && tot > 0) continue // pai consolidado não entra no saldo
-            const amt = t.getFloat('amount') || 0
-            const isDespesa = t.getString('type') === 'despesa'
-            if (accType === 'credito') calc += isDespesa ? amt : -amt
-            else calc += isDespesa ? -amt : amt
-          }
-          calc = Math.round(calc * 100) / 100
+          const entry = calcByAccount.get(accId)
+          const calc = entry ? Math.round(entry.calc * 100) / 100 : 0
           acc.set('balance', calc)
           $app.save(acc)
           recomputedAccounts++
