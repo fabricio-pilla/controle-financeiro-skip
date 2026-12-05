@@ -221,15 +221,26 @@ routerAdd('POST', '/backend/v1/custom/generate-recurring', (e) => {
       return e.json(404, { message: 'Lançamento semente não encontrado: ' + err })
     }
   } else {
-    // Busca todas as transações do controle para encontrar as sementes do mês atual
-    const controlTxs = $app.findRecordsByFilter(
-      'transactions',
-      'control_id = {:cid}',
-      'date',
-      20000,
-      0,
-      { cid: controlId },
-    )
+    // Busca as transações do controle para encontrar as sementes do mês atual.
+    // Leitura PAGINADA em lotes de 500: evita carregar todo o histórico em uma única consulta.
+    // Mesma ordenação ('date') e mesma ordem de iteração — consumidores posteriores
+    // (filtro de sementes, dedup por série canônica) permanecem intactos.
+    const controlTxs = []
+    const PAGE_SIZE = 500
+    let pageOffset = 0
+    while (true) {
+      const batch = $app.findRecordsByFilter(
+        'transactions',
+        'control_id = {:cid}',
+        'date',
+        PAGE_SIZE,
+        pageOffset,
+        { cid: controlId },
+      )
+      for (let i = 0; i < batch.length; i++) controlTxs.push(batch[i])
+      if (batch.length < PAGE_SIZE) break
+      pageOffset += PAGE_SIZE
+    }
 
     for (let i = 0; i < controlTxs.length; i++) {
       const t = controlTxs[i]

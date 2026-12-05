@@ -51,14 +51,25 @@ routerAdd(
     }
 
     // 2. Carrega todas as transações do controle
-    const all = $app.findRecordsByFilter(
-      'transactions',
-      'control_id = {:cid}',
-      'created',
-      20000,
-      0,
-      { cid: controlId },
-    )
+    // Leitura PAGINADA em lotes de 500: evita carregar todo o histórico em uma única consulta.
+    // Mesma ordenação ('created') e mesmo conteúdo acumulado em `all` — os consumidores
+    // subsequentes (byId, parentIds, groups, recálculo calcByAccount) permanecem intactos.
+    const all = []
+    const PAGE_SIZE = 500
+    let pageOffset = 0
+    while (true) {
+      const batch = $app.findRecordsByFilter(
+        'transactions',
+        'control_id = {:cid}',
+        'created',
+        PAGE_SIZE,
+        pageOffset,
+        { cid: controlId },
+      )
+      for (let i = 0; i < batch.length; i++) all.push(batch[i])
+      if (batch.length < PAGE_SIZE) break
+      pageOffset += PAGE_SIZE
+    }
 
     const cleanBaseDesc = (desc) =>
       String(desc || '')
