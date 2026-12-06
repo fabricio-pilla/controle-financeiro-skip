@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { formatCurrency, isFutureDate } from '@/lib/formatters'
 import { calculatePaymentDate, getInvoiceDifferenceInfo } from '@/lib/invoice-helper'
+import { parseAmountInput } from '@/lib/parse-amount-input'
 import { RecurrencePropagationModal, PropagationChoice } from './RecurrencePropagationModal'
 import {
   updateTransactionWithPropagation,
@@ -372,7 +373,7 @@ export function TransactionModal({
       toast.error('Informe a descrição do lançamento.')
       return
     }
-    const parsedAmount = parseFloat(amountStr.replace(',', '.'))
+    const parsedAmount = parseAmountInput(amountStr)
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       toast.error('Informe um valor válido maior que zero.')
       return
@@ -671,8 +672,8 @@ export function TransactionModal({
               </span>
               <Input
                 id="tx-amount"
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 placeholder="0,00"
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
@@ -953,11 +954,9 @@ export function TransactionModal({
               {!isEditing && installmentsTotal > 1 && (
                 <p className="text-xs text-indigo-600 font-medium animate-fade-in">
                   Serão criadas {installmentsTotal} transações de{' '}
-                  {formatCurrency(parseFloat(amountStr.replace(',', '.')) || 0)} →{' '}
-                  {formatCurrency(
-                    (parseFloat(amountStr.replace(',', '.')) || 0) / installmentsTotal,
-                  )}{' '}
-                  cada, com datas mensais a partir de {date}.
+                  {formatCurrency(parseAmountInput(amountStr) || 0)} →{' '}
+                  {formatCurrency((parseAmountInput(amountStr) || 0) / installmentsTotal)} cada, com
+                  datas mensais a partir de {date}.
                 </p>
               )}
               {isEditing && installmentsTotal !== resolvedInstallmentsTotal && (

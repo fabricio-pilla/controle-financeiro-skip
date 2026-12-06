@@ -33,6 +33,7 @@ import { skipCloud } from '@/lib/skip-cloud'
 import { toast } from 'sonner'
 import { formatCurrency, isFutureDate } from '@/lib/formatters'
 import { calculatePaymentDate, getInvoiceDifferenceInfo } from '@/lib/invoice-helper'
+import { parseAmountInput } from '@/lib/parse-amount-input'
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition'
 import { findDuplicateTransactions, DuplicateCandidate } from '@/lib/duplicate-check'
 import { DuplicateWarningModal } from './DuplicateWarningModal'
@@ -377,7 +378,7 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
       toast.error('Ajuste a descrição antes de confirmar.')
       return
     }
-    const parsedAmount = parseFloat(amountStr.replace(',', '.'))
+    const parsedAmount = parseAmountInput(amountStr)
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       toast.error('Informe um valor válido maior que zero.')
       return
@@ -771,8 +772,8 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
                   </span>
                   <Input
                     id="ai-amount"
-                    type="number"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={amountStr}
                     onChange={(e) => setAmountStr(e.target.value)}
                     className="rounded-xl h-11 pl-10 font-bold tabular-nums"
@@ -1056,10 +1057,8 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
                   {installmentsTotal > 1 && (
                     <p className="text-xs text-indigo-600 font-medium animate-fade-in">
                       Serão criadas {installmentsTotal} transações de{' '}
-                      {formatCurrency(
-                        (parseFloat(amountStr.replace(',', '.')) || 0) / installmentsTotal,
-                      )}{' '}
-                      cada, com datas mensais a partir de {date}.
+                      {formatCurrency((parseAmountInput(amountStr) || 0) / installmentsTotal)} cada,
+                      com datas mensais a partir de {date}.
                     </p>
                   )}
                 </div>

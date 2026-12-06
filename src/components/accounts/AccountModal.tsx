@@ -20,6 +20,7 @@ import {
 import { useCompany } from '@/contexts/CompanyContext'
 import { Account, AccountType } from '@/types/database'
 import { PALETTE_COLORS } from '@/lib/skip-cloud'
+import { parseAmountInput } from '@/lib/parse-amount-input'
 import { toast } from 'sonner'
 import { Loader2, CreditCard, Wallet, Building, ArrowLeftRight, PiggyBank } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
@@ -89,8 +90,8 @@ export function AccountModal({ open, onOpenChange, account }: AccountModalProps)
       toast.error('Informe o nome da conta.')
       return
     }
-    const parsedBalance = parseFloat(balanceStr.replace(',', '.')) || 0
-    const parsedLimit = limitStr ? parseFloat(limitStr.replace(',', '.')) : undefined
+    const parsedBalance = parseAmountInput(balanceStr) || 0
+    const parsedLimit = limitStr ? parseAmountInput(limitStr) : undefined
 
     setIsSubmitting(true)
     try {
@@ -252,8 +253,8 @@ export function AccountModal({ open, onOpenChange, account }: AccountModalProps)
               </Label>
               <Input
                 id="acc-balance"
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 placeholder="0,00"
                 value={balanceStr}
                 onChange={(e) => setBalanceStr(e.target.value)}
@@ -268,8 +269,8 @@ export function AccountModal({ open, onOpenChange, account }: AccountModalProps)
                 </Label>
                 <Input
                   id="acc-limit"
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="Ex: 20000,00"
                   value={limitStr}
                   onChange={(e) => setLimitStr(e.target.value)}
