@@ -37,6 +37,7 @@ import { parseAmountInput } from '@/lib/parse-amount-input'
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition'
 import { findDuplicateTransactions, DuplicateCandidate } from '@/lib/duplicate-check'
 import { DuplicateWarningModal } from './DuplicateWarningModal'
+import { matchAccountFromText } from '@/lib/account-text-matcher'
 import {
   Loader2,
   ArrowUpRight,
@@ -131,6 +132,29 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
   const [pendingDuplicateAction, setPendingDuplicateAction] = useState<(() => void) | null>(null)
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false)
 
+  // Pré-seleção de conta pelo texto: quando o usuário escolhe a conta manualmente,
+  // a escolha manual passa a prevalecer sobre as próximas detecções automáticas
+  const manuallySelectedAccountRef = React.useRef(false)
+  const applyAccountDetection = (detected: Account | null) => {
+    if (!detected) return
+    if (manuallySelectedAccountRef.current) return
+    setAccountId((current) => {
+      if (current === detected.id) return current
+      const acc = accounts.find((a) => a.id === detected.id) || null
+      setPaymentDate(calculatePaymentDate(date, acc))
+      return detected.id
+    })
+  }
+
+  // Detecção contínua durante a digitação/voz: se o texto menciona o nome de uma
+  // conta cadastrada (ou parte dele), pré-seleciona essa conta
+  React.useEffect(() => {
+    if (!open) return
+    if (accounts.length === 0) return
+    applyAccountDetection(matchAccountFromText(text, accounts))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, accounts, open])
+
   // Assistente de voz (Web Speech API)
   const {
     isListening,
@@ -188,6 +212,7 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
       setIsRecurring(false)
       setRecurrenceType('mensal')
       setInstallmentsTotal(1)
+      manuallySelectedAccountRef.current = false
     } else if (wasOpen && !open) {
       // Fechado
       if (isListening) {
@@ -257,7 +282,12 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
         setType(result.type)
         setDescription(result.description)
         setAmountStr(result.amount > 0 ? String(result.amount) : '')
-        const resolvedAccId = resolveAccountId(result.account_id)
+        // Pré-seleção de conta: se o texto menciona o nome de uma conta cadastrada,
+        // essa conta vence (respeitando escolha manual anterior do usuário)
+        const textMatchedAccount = matchAccountFromText(text, accounts)
+        const resolvedAccId = textMatchedAccount
+          ? resolveAccountId(textMatchedAccount.id)
+          : resolveAccountId(result.account_id)
         setAccountId(resolvedAccId)
 
         // Se a data de compra veio do parser ou padrão hoje:
@@ -838,6 +868,7 @@ export const AiTransactionModal = React.memo(function AiTransactionModal({
                   <Select
                     value={accountId}
                     onValueChange={(val) => {
+                      manuallySelectedAccountRef.current = true
                       setAccountId(val)
                       const acc = accounts.find((a) => a.id === val) || null
                       setPaymentDate(calculatePaymentDate(date, acc))
