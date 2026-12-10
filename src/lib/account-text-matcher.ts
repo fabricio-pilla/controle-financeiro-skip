@@ -9,6 +9,12 @@ import { stripAccents } from '@/lib/nlp-parser'
  * para pré-seleção no modal. Caso nenhuma conta case — ou caso o trecho casa
  * igualmente bem com mais de uma conta (ambíguo) — retorna null e a escolha
  * fica manual.
+ *
+ * Precedência máxima: quando o texto contém o nome COMPLETO de uma conta
+ * (todas as suas palavras, incluindo as genéricas/stop-words, presentes como
+ * palavras inteiras), essa conta vence qualquer outra cujo nome seja apenas
+ * parte do dela (prefixo). Ex.: texto com "Neon Fabricio Crédito" escolhe a
+ * conta "Neon Fabricio Crédito" mesmo que "Neon Fabricio" também exista.
  */
 
 /** Menor token considerado na divisão de um nome de conta (evita ruído). */
@@ -62,11 +68,30 @@ function tokenizeText(normalizedText: string): string[] {
   return normalizedText.match(WORD_REGEX) || []
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Verifica se o texto contém TODAS as palavras do nome como palavras inteiras
+ * e consecutivas, na mesma ordem do nome (substring por limite de palavra).
+ * Inclui as palavras genéricas/stop-words: "Neon Fabricio Crédito" no texto
+ * casa a conta "Neon Fabricio Crédito", não apenas "Neon Fabricio".
+ */
+function containsFullName(normalizedText: string, fullName: string): boolean {
+  if (fullName.length === 0) return false
+  const escaped = escapeRegExp(fullName)
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?![a-z0-9])`).test(normalizedText)
+}
+
 /**
  * Encontra a conta mais bem suportada pelo texto, ou null.
  *
- * - Nome completo da conta aparecendo no texto vale muito mais que tokens soltos.
- * - Cada token distinto do nome encontrado no texto soma suporte.
+ * - Texto contendo o nome COMPLETO de uma conta tem precedência máxima; entre
+ *   nomes completos presentes, vence o mais longo (o outro é só prefixo).
+ * - Sem nome completo, vale a pontuação por tokens: nome completo (sem
+ *   stop-words) aparecendo no texto vale muito mais que tokens soltos, e cada
+ *   token distinto do nome encontrado no texto soma suporte.
  * - Empate (mesma pontuação) entre duas contas = ambíguo = null.
  */
 export function matchAccountFromText(text: string, accounts: Account[]): Account | null {
@@ -79,21 +104,37 @@ export function matchAccountFromText(text: string, accounts: Account[]): Account
   const textWords = new Set(tokenizeText(normalizedText))
   if (textWords.size === 0) return null
 
+  const tokenized = candidates.map((account) => {
+    const t = tokenizeAccount(account)
+    return { ...t, fullMatch: containsFullName(normalizedText, t.fullName) }
+  })
+
+  // 1. Precedência máxima: nome completo presente no texto (substring).
+  const fullMatches = tokenized.filter((t) => t.fullMatch)
+  if (fullMatches.length > 0) {
+    // Entre as contas cujo nome completo aparece no texto, vence o nome mais
+    // longo: a conta cujo nome é prefixo do nome de outra presente no texto perde.
+    const bestLength = Math.max(...fullMatches.map((t) => t.fullName.length))
+    const top = fullMatches.filter((t) => t.fullName.length === bestLength)
+    if (top.length > 1) return null
+    return top[0].account
+  }
+
+  // 2. Sem nome completo no texto: pontuação por tokens distintivos.
   const scored: Array<{ account: Account; score: number }> = []
 
-  for (const account of candidates) {
-    const { fullName, tokens } = tokenizeAccount(account)
+  for (const { account, tokens } of tokenized) {
     let score = 0
 
-    // 1. Nome completo da conta aparece no texto (fora de palavra maior)
-    if (fullName.length > 0) {
-      const escaped = fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    // Nome completo (sem stopwords) aparece no texto, fora de palavra maior.
+    if (tokens.length > 0) {
+      const escaped = escapeRegExp(tokens.join(' '))
       if (new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(normalizedText)) {
         score += SCORE_FULL_NAME
       }
     }
 
-    // 2. Tokens do nome da conta presentes no texto (como palavra inteira)
+    // Tokens do nome da conta presentes no texto (como palavra inteira).
     const matchedTokens = new Set(tokens.filter((tok) => textWords.has(tok)))
     if (matchedTokens.size > 0) {
       score += matchedTokens.size * SCORE_TOKEN
