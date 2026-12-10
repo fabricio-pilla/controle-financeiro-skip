@@ -15,6 +15,7 @@ import CategoriesPage from './pages/CategoriesPage'
 import TeamPage from './pages/TeamPage'
 import SettingsPage from './pages/SettingsPage'
 import ReportsPage from './pages/ReportsPage'
+import ProjectionsPage from './pages/ProjectionsPage'
 import NotFound from './pages/NotFound'
 
 import ProtectedCompanyRoute from './components/layout/ProtectedCompanyRoute'
@@ -41,6 +42,7 @@ const App = () => (
               <Route element={<ProtectedCompanyRoute />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/relatorios" element={<ReportsPage />} />
+                <Route path="/projecao" element={<ProjectionsPage />} />
                 <Route path="/lancamentos" element={<TransactionsPage />} />
                 <Route path="/importar" element={<Importar />} />
                 <Route path="/contas" element={<AccountsPage />} />
@@ -54,6 +56,7 @@ const App = () => (
                 <Route index element={<Navigate to="/dashboard" replace />} />
                 <Route path="dashboard" element={<Navigate to="/dashboard" replace />} />
                 <Route path="lancamentos" element={<Navigate to="/lancamentos" replace />} />
+                <Route path="projecao" element={<Navigate to="/projecao" replace />} />
                 <Route path="importar" element={<Navigate to="/importar" replace />} />
                 <Route path="contas" element={<Navigate to="/contas" replace />} />
                 <Route path="categorias" element={<Navigate to="/categorias" replace />} />

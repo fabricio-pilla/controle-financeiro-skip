@@ -9,6 +9,7 @@ import {
   CreditCard,
   FolderTree,
   BarChart3,
+  LineChart,
   Users2,
   Settings,
   LogOut,
@@ -111,6 +112,11 @@ export function AppLayout({ children }: AppLayoutProps) {
       label: 'Relatórios',
       icon: BarChart3,
       path: '/relatorios',
+    },
+    {
+      label: 'Projeção',
+      icon: LineChart,
+      path: '/projecao',
     },
     {
       label: 'Lançamentos',
@@ -447,6 +453,18 @@ export function AppLayout({ children }: AppLayoutProps) {
         >
           <BarChart3 className="w-5 h-5" />
           <span>Relatórios</span>
+        </NavLink>
+
+        <NavLink
+          to="/projecao"
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+              isActive ? 'text-indigo-600' : 'text-slate-500'
+            }`
+          }
+        >
+          <LineChart className="w-5 h-5" />
+          <span>Projeção</span>
         </NavLink>
       </nav>
 
