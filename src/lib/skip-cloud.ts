@@ -173,6 +173,7 @@ export const DEFAULT_CATEGORIES = [
     icon: 'Users',
     subcategories: [
       'Assinaturas',
+      'Clube',
       'Comemorações',
       'Delivery',
       'Farmácia',
