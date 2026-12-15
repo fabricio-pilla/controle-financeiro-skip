@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T23:50:42.438Z",
+  "generatedAt": "2026-12-15T20:06:56.561Z",
   "collections": [
     {
       "name": "users",
@@ -109,8 +109,8 @@
       "name": "control_members",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
+        "list": "@request.auth.id != '' && (control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= control_id && @collection.control_members.user_id ?= @request.auth.id)",
+        "view": "@request.auth.id != '' && (control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= control_id && @collection.control_members.user_id ?= @request.auth.id)",
         "create": "@request.auth.id != ''",
         "update": "@request.auth.id != ''",
         "delete": "@request.auth.id != ''"
