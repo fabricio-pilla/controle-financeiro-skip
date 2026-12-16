@@ -21,7 +21,7 @@ import {
 import { Button } from '@/components/ui/button'
 
 export default function AccountsPage() {
-  const { accounts, deleteAccount, updateAccount, canManageFinance } = useCompany()
+  const { accounts, deleteAccount, updateAccount, restoreAccount, canManageFinance } = useCompany()
 
   const [modalOpen, setModalOpen] = useState(false)
   const [selectedAcc, setSelectedAcc] = useState<Account | null>(null)
@@ -148,7 +148,7 @@ export default function AccountsPage() {
 
   const handleRestore = async (acc: Account) => {
     try {
-      await updateAccount(acc.id, { active: true } as any)
+      await restoreAccount(acc.id)
       toast.success(`Conta "${acc.name}" restaurada com sucesso!`)
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao restaurar conta.')

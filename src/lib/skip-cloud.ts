@@ -1173,6 +1173,7 @@ class SkipCloudService {
         color: data.color || '#6366F1',
         bank: data.bank?.trim() || '',
         is_primary: isPrimary,
+        active: true,
       }
       if (data.type === 'credito') {
         payload.limit = Number(data.limit) || 0
