@@ -1,6 +1,8 @@
 import type { KanbanCard } from '@/types/kanban'
+import { KANBAN_STATUS_TO_LABEL } from '@/components/kanban/kanban-columns'
+import { formatDateBR } from '@/lib/formatters'
 import { Button } from '@/components/ui/button'
-import { Pencil, Trash2, GripVertical } from 'lucide-react'
+import { Pencil, Trash2, GripVertical, User, CalendarClock, CheckSquare, Gavel } from 'lucide-react'
 
 interface KanbanCardItemProps {
   card: KanbanCard
@@ -20,6 +22,12 @@ export function KanbanCardItem({
   onDelete,
 }: KanbanCardItemProps) {
   const done = card.status === 'concluido'
+  const subtasksTotal = card.subtasks.length
+  const subtasksDone = card.subtasks.filter((s) => s.done).length
+  const openSubtasks = card.subtasks.filter((s) => !s.done).slice(0, 3)
+
+  // Etapas já atingidas (do histórico), na ordem das colunas
+  const visitedStages = card.status_history.filter((h) => h.date)
 
   return (
     <article
@@ -59,6 +67,69 @@ export function KanbanCardItem({
             >
               {card.description}
             </p>
+          )}
+
+          {/* Responsável */}
+          {card.responsible && (
+            <p className="flex items-center gap-1 mt-2 text-[11px] text-slate-600">
+              <User className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+              <span className="font-medium">{card.responsible}</span>
+            </p>
+          )}
+
+          {/* Prazo */}
+          {card.due_date && (
+            <p
+              className={`flex items-center gap-1 mt-1 text-[11px] ${
+                done ? 'text-slate-400' : 'text-amber-700'
+              }`}
+            >
+              <CalendarClock className="w-3 h-3 shrink-0" aria-hidden="true" />
+              Prazo: {formatDateBR(card.due_date)}
+            </p>
+          )}
+
+          {/* Decisão */}
+          {card.decision && (
+            <p className="flex items-start gap-1 mt-1 text-[11px] text-emerald-700">
+              <Gavel className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="font-medium">Decisão:</span> {card.decision}
+              </span>
+            </p>
+          )}
+
+          {/* Subtarefas: contador + primeiras pendentes */}
+          {subtasksTotal > 0 && (
+            <div className="mt-2 space-y-1">
+              <p
+                className="flex items-center gap-1 text-[11px] font-medium text-slate-500"
+                aria-label={`${subtasksDone} de ${subtasksTotal} subtarefas concluídas`}
+              >
+                <CheckSquare className="w-3 h-3 shrink-0" aria-hidden="true" />
+                {subtasksDone}/{subtasksTotal} subtarefas
+              </p>
+              {openSubtasks.map((st) => (
+                <p key={st.id} className="text-[11px] text-slate-400 truncate pl-4">
+                  • {st.title}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {/* Linha do tempo: data de entrada em cada etapa */}
+          {visitedStages.length > 0 && (
+            <div
+              className="mt-2 pt-2 border-t border-slate-100 space-y-0.5"
+              aria-label="Histórico de passagem pelas etapas"
+            >
+              {visitedStages.map((h) => (
+                <p key={h.status} className="text-[10px] text-slate-400 flex items-center gap-1">
+                  <span className="w-1 h-1 rounded-full bg-slate-300 shrink-0" aria-hidden="true" />
+                  {KANBAN_STATUS_TO_LABEL[h.status]}: {formatDateBR(h.date)}
+                </p>
+              ))}
+            </div>
           )}
         </div>
       </div>

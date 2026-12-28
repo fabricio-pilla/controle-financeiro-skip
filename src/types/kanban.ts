@@ -1,5 +1,21 @@
 export type KanbanStatus = 'ideias' | 'em_discussao' | 'decidido' | 'em_andamento' | 'concluido'
 
+/** Uma subtarefa de um card do Kanban. */
+export interface KanbanCardSubtask {
+  id: string
+  title: string
+  done: boolean
+}
+
+/** Registro de quando o card entrou em uma etapa (coluna). */
+export interface KanbanStatusEntry {
+  status: KanbanStatus | string
+  /** Data (YYYY-MM-DD) em que o card entrou na etapa. */
+  date: string
+  /** Marcado quando a data foi preenchida retroativamente pela migration. */
+  retroactive?: boolean
+}
+
 export interface KanbanCard {
   id: string
   control_id: string
@@ -8,6 +24,11 @@ export interface KanbanCard {
   status: KanbanStatus
   sort: number
   active: boolean
+  responsible: string
+  due_date: string
+  decision: string
+  subtasks: KanbanCardSubtask[]
+  status_history: KanbanStatusEntry[]
   created: string
   updated: string
 }

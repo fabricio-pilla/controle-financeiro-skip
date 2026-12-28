@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T14:44:46.212Z",
+  "generatedAt": "2026-12-28T15:40:16.758Z",
   "collections": [
     {
       "name": "users",
@@ -1100,6 +1100,36 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "responsible",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decision",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "subtasks",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status_history",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

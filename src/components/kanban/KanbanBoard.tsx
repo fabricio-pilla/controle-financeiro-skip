@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useCompany } from '@/contexts/CompanyContext'
 import type { KanbanCard, KanbanStatus } from '@/types/kanban'
 import { kanbanService } from '@/services/kanban'
+import type { KanbanCardFormValues } from '@/components/kanban/KanbanCardModal'
 import { KANBAN_COLUMNS } from '@/components/kanban/kanban-columns'
 import { KanbanColumn } from '@/components/kanban/KanbanColumn'
 import { KanbanCardModal } from '@/components/kanban/KanbanCardModal'
@@ -43,7 +44,8 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
     // Atualização otimista
     onCardsChange((prev) => prev.map((c) => (c.id === cardId ? { ...c, status } : c)))
     try {
-      await kanbanService.move(controlId, cardId, status, 9999)
+      const moved = await kanbanService.move(controlId, cardId, status, 9999)
+      onCardsChange((prev) => prev.map((c) => (c.id === cardId ? moved : c)))
     } catch (err) {
       console.warn('[KanbanBoard] Erro ao mover card:', err)
       onCardsChange((prev) => prev.map((c) => (c.id === cardId ? { ...card } : c)))
@@ -55,13 +57,17 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
     }
   }
 
-  const handleCreate = async (title: string, description: string) => {
+  const handleCreate = async (values: KanbanCardFormValues) => {
     if (!controlId || !createColumn) return
     try {
       const created = await kanbanService.create(controlId, {
-        title,
-        description,
+        title: values.title,
+        description: values.description,
         status: createColumn,
+        responsible: values.responsible,
+        due_date: values.due_date,
+        decision: values.decision,
+        subtasks: values.subtasks,
       })
       onCardsChange((prev) => [...prev, created])
       setCreateColumn(null)
@@ -72,10 +78,17 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
     }
   }
 
-  const handleEdit = async (title: string, description: string) => {
+  const handleEdit = async (values: KanbanCardFormValues) => {
     if (!editingCard) return
     try {
-      const updated = await kanbanService.update(editingCard.id, { title, description })
+      const updated = await kanbanService.update(editingCard.id, {
+        title: values.title,
+        description: values.description,
+        responsible: values.responsible,
+        due_date: values.due_date,
+        decision: values.decision,
+        subtasks: values.subtasks,
+      })
       onCardsChange((prev) => prev.map((c) => (c.id === editingCard.id ? updated : c)))
       setEditingCard(null)
       sonner.success('Card atualizado!')
@@ -136,6 +149,10 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
         title={editingCard ? 'Editar card' : 'Novo card'}
         initialTitle={editingCard?.title || ''}
         initialDescription={editingCard?.description || ''}
+        initialResponsible={editingCard?.responsible || ''}
+        initialDueDate={editingCard?.due_date || ''}
+        initialDecision={editingCard?.decision || ''}
+        initialSubtasks={editingCard?.subtasks || []}
         onOpenChange={(open) => {
           if (!open) {
             setCreateColumn(null)
