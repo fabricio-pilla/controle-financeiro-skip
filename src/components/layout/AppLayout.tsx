@@ -10,6 +10,7 @@ import {
   FolderTree,
   BarChart3,
   LineChart,
+  KanbanSquare,
   Users2,
   Settings,
   LogOut,
@@ -132,6 +133,11 @@ export function AppLayout({ children }: AppLayoutProps) {
       label: 'Contas',
       icon: CreditCard,
       path: '/contas',
+    },
+    {
+      label: 'Planejamento',
+      icon: KanbanSquare,
+      path: '/planejamento',
     },
     {
       label: 'Categorias',

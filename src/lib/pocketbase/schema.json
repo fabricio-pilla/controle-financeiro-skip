@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T15:45:59.832Z",
+  "generatedAt": "2026-12-28T14:44:46.212Z",
   "collections": [
     {
       "name": "users",
@@ -1036,6 +1036,75 @@
         "CREATE INDEX idx_data_backups_control ON data_backups (control_id)",
         "CREATE INDEX idx_data_backups_control_type ON data_backups (control_id, backup_type)",
         "CREATE INDEX idx_data_backups_control_year ON data_backups (control_id, year)"
+      ]
+    },
+    {
+      "name": "kanban_cards",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= control_id && @collection.control_members.user_id ?= @request.auth.id)",
+        "view": "@request.auth.id != '' && (control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= control_id && @collection.control_members.user_id ?= @request.auth.id)",
+        "create": "@request.auth.id != '' && @request.body.control_id != '' && (@request.body.control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= @request.body.control_id && @collection.control_members.user_id ?= @request.auth.id)",
+        "update": "@request.auth.id != '' && (control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= control_id && @collection.control_members.user_id ?= @request.auth.id)",
+        "delete": "@request.auth.id != '' && (control_id.owner_id = @request.auth.id || @collection.control_members.control_id ?= control_id && @collection.control_members.user_id ?= @request.auth.id)"
+      },
+      "fields": [
+        {
+          "name": "control_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "financial_controls"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["ideias", "em_discussao", "decidido", "em_andamento", "concluido"]
+        },
+        {
+          "name": "sort",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_kanban_cards_control ON kanban_cards (control_id)",
+        "CREATE INDEX idx_kanban_cards_control_status ON kanban_cards (control_id, status)"
       ]
     }
   ]
