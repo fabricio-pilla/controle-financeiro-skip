@@ -1,5 +1,11 @@
 import pb from '@/lib/pocketbase/client'
-import type { KanbanCard, KanbanCardSubtask, KanbanStatus, KanbanStatusEntry } from '@/types/kanban'
+import type {
+  KanbanCard,
+  KanbanCardLink,
+  KanbanCardSubtask,
+  KanbanStatus,
+  KanbanStatusEntry,
+} from '@/types/kanban'
 
 const COLLECTION = 'kanban_cards'
 
@@ -11,6 +17,7 @@ export interface KanbanCardInput {
   due_date?: string
   decision?: string
   subtasks?: KanbanCardSubtask[]
+  links?: KanbanCardLink[]
 }
 
 const todayLocalDateStr = (): string => {
@@ -66,6 +73,23 @@ const parseSubtasks = (raw: unknown): KanbanCardSubtask[] => {
   return []
 }
 
+const parseLinks = (raw: unknown): KanbanCardLink[] => {
+  let parsed: unknown = raw
+  if (typeof raw === 'string') {
+    if (raw.trim() === '' || raw === 'null') return []
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return []
+    }
+  }
+  if (!Array.isArray(parsed)) return []
+  return parsed.filter(
+    (l): l is KanbanCardLink =>
+      !!l && typeof l === 'object' && typeof (l as any).url === 'string' && (l as any).url !== '',
+  )
+}
+
 const parseStatusHistory = (raw: unknown): KanbanStatusEntry[] => {
   let parsed: unknown = raw
   if (typeof raw === 'string') {
@@ -96,6 +120,7 @@ const mapCard = (r: any): KanbanCard => ({
   due_date: r.due_date ? String(r.due_date).split(/[T\s]/)[0] : '',
   decision: r.decision || '',
   subtasks: parseSubtasks(r.subtasks),
+  links: parseLinks(r.links),
   status_history: parseStatusHistory(r.status_history),
   created: r.created || '',
   updated: r.updated || '',
@@ -130,6 +155,7 @@ export const kanbanService = {
       due_date: data.due_date ? data.due_date : '',
       decision: (data.decision || '').trim(),
       subtasks: JSON.stringify(data.subtasks || []),
+      links: JSON.stringify(data.links || []),
       status_history: JSON.stringify(buildStatusHistory(null, data.status)),
     })
     return mapCard(rec)
@@ -147,6 +173,7 @@ export const kanbanService = {
     if (data.due_date !== undefined) payload.due_date = data.due_date
     if (data.decision !== undefined) payload.decision = data.decision.trim()
     if (data.subtasks !== undefined) payload.subtasks = JSON.stringify(data.subtasks)
+    if (data.links !== undefined) payload.links = JSON.stringify(data.links)
     if (data.status !== undefined) {
       payload.status = data.status
       // Ao mudar de status pela edição, também registra a entrada no histórico.

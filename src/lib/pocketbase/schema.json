@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T15:40:16.758Z",
+  "generatedAt": "2026-12-29T23:50:22.346Z",
   "collections": [
     {
       "name": "users",
@@ -1127,6 +1127,12 @@
         },
         {
           "name": "status_history",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "links",
           "type": "json",
           "required": false,
           "system": false

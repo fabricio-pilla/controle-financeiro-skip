@@ -68,6 +68,7 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
         due_date: values.due_date,
         decision: values.decision,
         subtasks: values.subtasks,
+        links: values.links,
       })
       onCardsChange((prev) => [...prev, created])
       setCreateColumn(null)
@@ -88,6 +89,7 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
         due_date: values.due_date,
         decision: values.decision,
         subtasks: values.subtasks,
+        links: values.links,
       })
       onCardsChange((prev) => prev.map((c) => (c.id === editingCard.id ? updated : c)))
       setEditingCard(null)
@@ -153,6 +155,7 @@ export function KanbanBoard({ cards, canManage, onCardsChange }: KanbanBoardProp
         initialDueDate={editingCard?.due_date || ''}
         initialDecision={editingCard?.decision || ''}
         initialSubtasks={editingCard?.subtasks || []}
+        initialLinks={editingCard?.links || []}
         onOpenChange={(open) => {
           if (!open) {
             setCreateColumn(null)

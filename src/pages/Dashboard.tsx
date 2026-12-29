@@ -7,6 +7,7 @@ import { DynamicIcon } from '@/components/common/DynamicIcon'
 import { TransactionModal } from '@/components/transactions/TransactionModal'
 import { AiTransactionModal } from '@/components/transactions/AiTransactionModal'
 import { DueAlertsBanner } from '@/components/dashboard/DueAlertsBanner'
+import { KanbanDueBanner } from '@/components/dashboard/KanbanDueBanner'
 import { CategoryComparison } from '@/components/dashboard/CategoryComparison'
 import { ProjectedBalanceCard } from '@/components/dashboard/ProjectedBalanceCard'
 import { CloseMonthModal } from '@/components/dashboard/CloseMonthModal'
@@ -735,6 +736,9 @@ export default function Dashboard() {
           await setTransactionsPaidStatus([txId], true)
         }}
       />
+
+      {/* Banner de Lembretes de Prazo do Planejamento (cards do Kanban com prazo) */}
+      <KanbanDueBanner />
 
       {/* 5 Summary Cards: Saldo Total, Saldo Projetado, Receitas, Despesas, Economia */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

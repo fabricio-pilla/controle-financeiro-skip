@@ -7,6 +7,13 @@ export interface KanbanCardSubtask {
   done: boolean
 }
 
+/** Um link salvo em um card do Kanban (ex.: coisa para comprar). */
+export interface KanbanCardLink {
+  id: string
+  label: string
+  url: string
+}
+
 /** Registro de quando o card entrou em uma etapa (coluna). */
 export interface KanbanStatusEntry {
   status: KanbanStatus | string
@@ -28,6 +35,7 @@ export interface KanbanCard {
   due_date: string
   decision: string
   subtasks: KanbanCardSubtask[]
+  links: KanbanCardLink[]
   status_history: KanbanStatusEntry[]
   created: string
   updated: string

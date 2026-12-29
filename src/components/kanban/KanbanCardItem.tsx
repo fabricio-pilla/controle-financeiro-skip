@@ -2,7 +2,16 @@ import type { KanbanCard } from '@/types/kanban'
 import { KANBAN_STATUS_TO_LABEL } from '@/components/kanban/kanban-columns'
 import { formatDateBR } from '@/lib/formatters'
 import { Button } from '@/components/ui/button'
-import { Pencil, Trash2, GripVertical, User, CalendarClock, CheckSquare, Gavel } from 'lucide-react'
+import {
+  Pencil,
+  Trash2,
+  GripVertical,
+  User,
+  CalendarClock,
+  CheckSquare,
+  Gavel,
+  Link2,
+} from 'lucide-react'
 
 interface KanbanCardItemProps {
   card: KanbanCard
@@ -115,6 +124,26 @@ export function KanbanCardItem({
                 </p>
               ))}
             </div>
+          )}
+
+          {/* Links (coisas para comprar, referências...) */}
+          {card.links.length > 0 && (
+            <ul className="mt-2 space-y-1" aria-label="Links do card">
+              {card.links.map((l) => (
+                <li key={l.id} className="flex items-center gap-1 text-[11px] min-w-0">
+                  <Link2 className="w-3 h-3 text-indigo-500 shrink-0" aria-hidden="true" />
+                  <a
+                    href={l.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 hover:text-indigo-800 hover:underline underline-offset-2 truncate min-w-0"
+                    title={l.url}
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
 
           {/* Linha do tempo: data de entrada em cada etapa */}
